@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10151d">
+<meta name="description" content="夜間授乳のおともに。知的好奇心を満たす知識フィード。">
+<link rel="manifest" href="manifest.webmanifest">
+<title>夜ふかし知識図鑑</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a2330;--panel2:#222e3d;--text:#edf2f7;--muted:#aab7c6;--line:#344255;--accent:#a8d8c8;--accentText:#10231f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:5;background:#10151deF;backdrop-filter:blur(12px);padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.head{max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;margin:0;letter-spacing:.02em}.sub{font-size:12px;color:var(--muted)}
+main{max-width:720px;margin:auto;padding:14px 14px 90px}
+.filters{display:flex;gap:8px;overflow:auto;padding:4px 0 14px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
+.chip,button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;white-space:nowrap}
+.chip.active{background:var(--accent);color:var(--accentText);border-color:var(--accent);font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:19px;margin:0 0 14px;box-shadow:0 8px 28px #0002}
+.meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;gap:8px}
+.tag{background:var(--panel2);border-radius:999px;padding:4px 9px;color:var(--accent);font-weight:700}
+h2{font-size:22px;line-height:1.4;margin:14px 0 8px}.lead{font-weight:700;color:#d7e7e3;margin:0 0 12px}
+.body{margin:0 0 12px}.extra{background:var(--panel2);border-radius:14px;padding:13px;margin-top:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.actions button{flex:1;min-width:95px}
+.primary{background:var(--accent);color:var(--accentText);border-color:var(--accent);font-weight:700}
+button:active{transform:scale(.98)}.muted{color:var(--muted);font-size:12px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}
+#feedEnd{text-align:center;padding:16px;color:var(--muted)}.hidden{display:none}
+footer{position:fixed;bottom:0;left:0;right:0;background:#10151df2;border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:6}
+footer button{max-width:220px;flex:1}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:520px;width:calc(100% - 32px);padding:20px}
+dialog::backdrop{background:#0009}.source{font-size:12px;color:var(--muted);margin-top:12px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header><div class="head"><div><h1>夜ふかし知識図鑑</h1><div class="sub">知らなかった、に出会うフィード</div></div><div class="sub" id="count">0件読了</div></div></header>
+<main>
+  <div class="toolbar"><span class="muted">ジャンルを選んでフィードを絞り込み</span><button id="savedToggle">★ 保存した知識</button></div>
+  <nav class="filters" id="filters"></nav>
+  <section id="feed"></section>
+  <div id="feedEnd">読み込み中…</div>
+</main>
+<footer><button id="allBtn" class="primary">おすすめフィード</button><button id="darkBtn">夜間表示 ●</button></footer>
+<dialog id="modal"><div id="modalContent"></div><div class="actions"><button id="closeModal" class="primary">閉じる</button></div></dialog>
+<script>
+const topics=["すべて","地学・天文学","化学・物理・生物","育児・発達心理","歴史・一般教養","最新の科学研究"];
+const articles=[
+{cat:"地学・天文学",title:"地球の内核は固体なのに、外核は液体なのはなぜ？",lead:"どちらも主成分は鉄とニッケル。でも状態が違う。",body:"地球の中心部は非常に高温です。一方、内核には巨大な圧力がかかり、鉄の融点が上昇するため固体を保てます。外核は圧力が比較的小さく、液体の状態です。この液体金属の対流が地球磁場を生み出す地球ダイナモの源になっています。",extra:"内核は地震波の伝わり方から固体と推定されています。外核ではS波が直接伝わらないことも重要な証拠です。",quiz:"地球磁場を生み出す主役は？",answer:"液体の外核の対流と地球の自転が関わっています。",source:"地球物理学の標準的な地球内部構造モデル"},
+{cat:"化学・物理・生物",title:"水はなぜ約4℃で最も密度が大きくなる？",lead:"普通の液体とは逆の、不思議な性質。",body:"水分子は水素結合でつながっています。低温では氷に似た開いた構造ができやすく、体積が増えます。温度を上げるとその構造が一部崩れ、分子がより密に詰まります。その効果と熱膨張の兼ね合いで、約4℃で密度が最大になります。",extra:"この性質のおかげで湖は表面から凍りやすく、底の水は比較的凍りにくくなります。",quiz:"氷が水に浮くのはなぜ？",answer:"氷は液体の水より密度が小さいからです。",source:"水の密度と水素結合に関する物理化学の基礎知識"},
+{cat:"育児・発達心理",title:"赤ちゃんは生まれたときから顔が好き？",lead:"新生児にも顔らしいパターンへの選好が見られます。",body:"新生児は顔に似た配置の視覚刺激を、そうでない配置より長く見る傾向を示す研究があります。ただし、最初から大人と同じように顔を認識しているという意味ではありません。視力や視覚処理は発達途中で、経験によって顔の識別能力も育っていきます。",extra:"顔への注意には生得的な仕組みと、出生後の経験の両方が関わると考えられています。",quiz:"新生児の視覚は大人と同じ？",answer:"いいえ。視力や視覚処理は発達途中で、経験とともに変化します。",source:"Johnson et al. (1991), Nature, newborn visual preference research"},
+{cat:"化学・物理・生物",title:"GPSは相対性理論を使わないとズレる？",lead:"人工衛星の時計は地上の時計と進み方が違います。",body:"衛星は高速で運動するため特殊相対性理論によって時計が遅れます。一方、地上より重力が弱い場所にあるため一般相対性理論によって時計は速く進みます。この2つを合わせると、衛星時計は地上時計より1日あたり約38マイクロ秒速く進みます。",extra:"補正しなければ測位誤差が蓄積します。相対論的な時計の補正は衛星測位の重要な要素です。",quiz:"時計を速く進める方向に働くのは？",answer:"一般相対性理論による重力の効果です。重力が弱い場所ほど時計は速く進みます。",source:"GPSの相対論的補正に関する標準的な物理学の説明"},
+{cat:"化学・物理・生物",title:"タコの腕には独自の神経ネットワークがある",lead:"脳だけですべての動きを指令しているわけではありません。",body:"タコは非常に発達した神経系を持ち、その神経細胞の多くは腕に分布しています。腕は触覚などの情報を処理し、複雑な動きをある程度局所的に調整できます。脳と腕が協調して行動を作り出しています。",extra:"腕の神経系が独立した意識を持つという意味ではありません。局所的な制御能力と意識は区別して考える必要があります。",quiz:"タコの神経細胞はどこに多い？",answer:"脳だけでなく、腕にも非常に多く分布しています。",source:"タコの神経系・運動制御に関する神経生物学研究"},
+{cat:"歴史・一般教養",title:"昔の人はどうやって地球の大きさを測った？",lead:"エラトステネスは影の角度から地球の円周を推定しました。",body:"古代ギリシャのエラトステネスは、異なる場所で太陽光の影の角度が違うことに注目しました。2地点間の距離と角度の差を使い、地球を球と仮定して円周を計算しました。宇宙から写真を撮れない時代に、幾何学と観測だけで地球の大きさに迫ったのです。",extra:"地球の円周は約4万km。古代の距離単位の換算に不確かさがあるため、測定精度の評価には注意が必要です。",quiz:"この測定に必要だったのは？",answer:"太陽の影の角度、2地点間の距離、幾何学的な考察です。",source:"エラトステネスによる地球円周測定の歴史的記録"},
+{cat:"最新の科学研究",title:"系外惑星の大気から何がわかる？",lead:"惑星の光を分析すると、大気の成分を調べられます。",body:"惑星が恒星の前を横切るとき、恒星の光の一部は惑星の大気を通過します。光の波長ごとの吸収を調べる透過分光法によって、水蒸気や二酸化炭素などの存在を推定できます。ジェイムズ・ウェッブ宇宙望遠鏡などがこうした観測を進めています。",extra:"ある分子の兆候が見つかっても、それだけで生命の存在が証明されるわけではありません。観測の不確かさや別の説明も検討する必要があります。",quiz:"大気の分子を調べる手法は？",answer:"光の波長ごとの吸収を調べる分光法です。",source:"NASA・ESAの系外惑星大気分光観測の解説"}
+];
+function safeLoad(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
+function safeSave(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
+let filter="すべて",saved=safeLoad("savedKnowledge"),read=safeLoad("readKnowledge"),shown=0,queue=[];
+const feed=document.querySelector("#feed"),filters=document.querySelector("#filters");
+function persist(){safeSave("savedKnowledge",saved);safeSave("readKnowledge",read);document.querySelector("#count").textContent=read.length+"件読了"}
+function makeFilters(){filters.innerHTML="";topics.forEach(t=>{let b=document.createElement("button");b.className="chip"+(filter===t?" active":"");b.textContent=t;b.onclick=()=>{filter=t;shown=0;feed.innerHTML="";makeFilters();loadBatch()};filters.append(b)})}
+function candidates(){let a=articles.filter(x=>filter==="すべて"||x.cat===filter);return a.sort(()=>Math.random()-.5)}
+function card(a){let el=document.createElement("article");el.className="card";el.innerHTML=`<div class="meta"><span class="tag">${a.cat}</span><span>約1〜2分</span></div><h2>${a.title}</h2><p class="lead">${a.lead}</p><p class="body">${a.body}</p><div class="extra hidden"><b>もう少し深掘り</b><p>${a.extra}</p><div class="source">参考情報：${a.source}</div></div><div class="actions"><button class="detailBtn">もっと知る</button><button class="quizBtn">クイズ</button><button class="saveBtn">${saved.includes(a.title)?"★ 保存済み":"☆ 保存"}</button></div><div class="extra quiz hidden"><b>理解度チェック</b><p>${a.quiz}</p><button class="answerBtn">答えを見る</button><p class="answer hidden">${a.answer}</p></div>`;
+let detail=el.querySelector(".detailBtn");detail.onclick=()=>{let x=el.querySelector(".extra:not(.quiz)");x.classList.toggle("hidden");detail.textContent=x.classList.contains("hidden")?"もっと知る":"閉じる"};
+el.querySelector(".quizBtn").onclick=()=>el.querySelector(".quiz").classList.toggle("hidden");
+el.querySelector(".answerBtn").onclick=e=>{el.querySelector(".answer").classList.toggle("hidden");e.target.textContent=el.querySelector(".answer").classList.contains("hidden")?"答えを見る":"答えを隠す"};
+el.querySelector(".saveBtn").onclick=e=>{if(saved.includes(a.title))saved=saved.filter(x=>x!==a.title);else saved.push(a.title);e.target.textContent=saved.includes(a.title)?"★ 保存済み":"☆ 保存";persist()};
+if(!read.includes(a.title)){read.push(a.title);persist()}return el}
+function loadBatch(){let list=candidates();if(!list.length){feed.innerHTML="<p class='muted'>このジャンルのカードは準備中です。</p>";return}for(let i=0;i<5;i++){let a=list[(shown+i)%list.length];feed.append(card(a))}shown+=5;document.querySelector("#feedEnd").textContent="さらにスクロールすると、次のカードが表示されます。"}
+document.querySelector("#savedToggle").onclick=()=>{filter="すべて";makeFilters();feed.innerHTML="";let found=articles.filter(a=>saved.includes(a.title));if(!found.length){feed.innerHTML="<article class='card'>保存した知識はまだありません。気になったカードの「保存」を押してね。</article>"}else found.forEach(a=>feed.append(card(a)));document.querySelector("#feedEnd").textContent="保存した知識"};
+document.querySelector("#allBtn").onclick=()=>{filter="すべて";shown=0;feed.innerHTML="";makeFilters();loadBatch();window.scrollTo({top:0,behavior:"smooth"})};
+document.querySelector("#darkBtn").onclick=()=>{document.body.classList.toggle("light");let light=document.body.classList.contains("light");document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.style.setProperty("--bg",light?"#f3f5f7":"#10151d");document.documentElement.style.setProperty("--panel",light?"#fff":"#1a2330");document.documentElement.style.setProperty("--panel2",light?"#e9eef2":"#222e3d");document.documentElement.style.setProperty("--text",light?"#18212b":"#edf2f7");document.documentElement.style.setProperty("--muted",light?"#586777":"#aab7c6");document.documentElement.style.setProperty("--line",light?"#d5dde5":"#344255");document.querySelector("#darkBtn").textContent=light?"明るい表示 ○":"夜間表示 ●"};
+let busy=false;window.addEventListener("scroll",()=>{if(busy)return;if(window.innerHeight+window.scrollY>document.body.offsetHeight-500){busy=true;setTimeout(()=>{loadBatch();busy=false},250)}});
+makeFilters();loadBatch();persist();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>

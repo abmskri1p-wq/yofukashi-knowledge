@@ -1,0 +1,10 @@
+{
+  "name": "夜ふかし知識図鑑",
+  "short_name": "知識図鑑",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10151d",
+  "theme_color": "#10151d",
+  "lang": "ja",
+  "description": "夜間授乳のおともに。知的好奇心を満たす知識フィード。"
+}
