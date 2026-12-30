@@ -15,7 +15,7 @@ header{position:sticky;top:0;z-index:5;background:#10151deF;backdrop-filter:blur
 .head{max-width:720px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 h1{font-size:20px;margin:0;letter-spacing:.02em}.sub{font-size:12px;color:var(--muted)}
 main{max-width:720px;margin:auto;padding:14px 14px 90px}
-.filters{display:flex;gap:8px;overflow:auto;padding:4px 0 14px;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}
+.searchbar{display:flex;gap:8px;margin:10px 0 8px}.searchbar input{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--text);font:inherit}.filters{display:flex;gap:8px;overflow:auto;padding:4px 0 10px;scrollbar-width:none}.filterLabel{font-size:11px;color:var(--muted);margin:4px 2px}.filters::-webkit-scrollbar{display:none}
 .chip,button{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;white-space:nowrap}
 .chip.active{background:var(--accent);color:var(--accentText);border-color:var(--accent);font-weight:700}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:19px;margin:0 0 14px;box-shadow:0 8px 28px #0002}
@@ -38,8 +38,10 @@ a{color:var(--accent)}
 <body>
 <header><div class="head"><div><h1>夜ふかし知識図鑑</h1><div class="sub">知らなかった、に出会うフィード</div></div><div class="sub" id="count">0件読了</div></div></header>
 <main>
-  <div class="toolbar"><span class="muted">ジャンルを選んでフィードを絞り込み</span><button id="savedToggle">★ 保存した知識</button></div>
-  <nav class="filters" id="filters"></nav>
+  <div class="toolbar"><span class="muted" id="feedLabel">ジャンル・難易度で絞り込み</span><button id="savedToggle">★ 保存した知識</button></div>
+  <div class="searchbar"><input id="searchInput" type="search" placeholder="記事を検索（例：睡眠、水素結合）" aria-label="記事を検索"></div>
+  <div class="filterLabel">ジャンル</div><nav class="filters" id="filters"></nav>
+  <div class="filterLabel">難易度</div><nav class="filters" id="levels"></nav>
   <section id="feed"></section>
   <div id="feedEnd">読み込み中…</div>
 </main>
@@ -77,22 +79,27 @@ articles.push(
 );
 function safeLoad(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return []}}
 function safeSave(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(e){}}
-let filter="すべて",saved=safeLoad("savedKnowledge"),read=safeLoad("readKnowledge"),shown=0,queue=[],savedMode=false;
-const feed=document.querySelector("#feed"),filters=document.querySelector("#filters");
+let filter="すべて",levelFilter="すべて",query="",saved=safeLoad("savedKnowledge"),read=safeLoad("readKnowledge"),shown=0,queue=[],savedMode=false;
+const feed=document.querySelector("#feed"),filters=document.querySelector("#filters"),levels=document.querySelector("#levels");
+const levelByTitle=new Map([
+["地球の内核は固体なのに、外核は液体なのはなぜ？","標準"],["水はなぜ約4℃で最も密度が大きくなる？","標準"],["赤ちゃんは生まれたときから顔が好き？","標準"],["GPSは相対性理論を使わないとズレる？","発展"],["タコの腕には独自の神経ネットワークがある","標準"],["昔の人はどうやって地球の大きさを測った？","入門"],["系外惑星の大気から何がわかる？","標準"],["地震波で地球の内部を“透視”できる理由","標準"],["月は少しずつ地球から遠ざかっている","標準"],["金星は水星より太陽から遠いのに、なぜ最も暑い？","入門"],["触媒は反応の“ゴール”を変えずに速くする","標準"],["金属が電気を通すのは自由電子があるから","標準"],["酵素は反応相手を選ぶ“分子の触媒”","入門"],["電子レンジは水分子だけを温めているわけではない","標準"],["赤ちゃんの泣き声は“わがまま”ではなく信号","入門"],["“物が見えなくなると存在しない”わけではない","標準"],["ごっこ遊びは“現実と想像の切り替え”を練習する","標準"],["活版印刷は情報の複製コストを大きく下げた","入門"],["経度の測定は“正確な時計”が鍵だった","標準"],["ゼロは“何もない”だけでなく計算を可能にした","入門"],["重力波は時空のゆがみを“波”として伝える","発展"],["JWSTは遠方銀河の光を赤外線で観測する","標準"],["mRNAワクチンは細胞に“抗原の設計図”を届ける","標準"]
+]);
 function persist(){safeSave("savedKnowledge",saved);safeSave("readKnowledge",read);document.querySelector("#count").textContent=read.length+"件読了"}
-function makeFilters(){filters.innerHTML="";topics.forEach(t=>{let b=document.createElement("button");b.className="chip"+(filter===t?" active":"");b.textContent=t;b.onclick=()=>{filter=t;savedMode=false;shown=0;queue=[];feed.innerHTML="";makeFilters();loadBatch()};filters.append(b)})}
+function rebuild(){shown=0;queue=[];feed.innerHTML="";makeFilters();resetQueue();loadBatch()}
+function makeFilters(){filters.innerHTML="";topics.forEach(t=>{let b=document.createElement("button");b.className="chip"+(filter===t?" active":"");b.textContent=t;b.onclick=()=>{filter=t;savedMode=false;rebuild()};filters.append(b)});levels.innerHTML="";["すべて","入門","標準","発展"].forEach(t=>{let b=document.createElement("button");b.className="chip"+(levelFilter===t?" active":"");b.textContent=t;b.onclick=()=>{levelFilter=t;savedMode=false;rebuild()};levels.append(b)})}
 function shuffle(list){let a=[...list];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function resetQueue(){queue=shuffle(articles.filter(x=>filter==="すべて"||x.cat===filter).filter(x=>!savedMode||saved.includes(x.title)))}
+function resetQueue(){const q=query.trim().toLocaleLowerCase();queue=shuffle(articles.filter(x=>(filter==="すべて"||x.cat===filter)&&(levelFilter==="すべて"||(levelByTitle.get(x.title)||"入門")==levelFilter)&&(!savedMode||saved.includes(x.title))&&(!q||[x.title,x.lead,x.body,x.extra,x.cat].join(" ").toLocaleLowerCase().includes(q))))}
 function markRead(title){if(!read.includes(title)){read.push(title);persist()}}
-function card(a){let el=document.createElement("article");el.className="card";el.innerHTML=`<div class="meta"><span class="tag">${a.cat}</span><span>約1〜2分</span></div><h2>${a.title}</h2><p class="lead">${a.lead}</p><p class="body">${a.body}</p><div class="extra hidden"><b>もう少し深掘り</b><p>${a.extra}</p><div class="source">参考情報：${a.source}</div></div><div class="actions"><button class="detailBtn">もっと知る</button><button class="quizBtn">クイズ</button><button class="saveBtn">${saved.includes(a.title)?"★ 保存済み":"☆ 保存"}</button></div><div class="extra quiz hidden"><b>理解度チェック</b><p>${a.quiz}</p><button class="answerBtn">答えを見る</button><p class="answer hidden">${a.answer}</p></div>`;
+function card(a){let el=document.createElement("article");el.className="card";el.innerHTML=`<div class="meta"><span class="tag">${a.cat}</span><span>${levelByTitle.get(a.title)||"入門"} ・ 約1〜2分</span></div><h2>${a.title}</h2><p class="lead">${a.lead}</p><p class="body">${a.body}</p><div class="extra hidden"><b>もう少し深掘り</b><p>${a.extra}</p><div class="source">参考情報：${a.source}</div></div><div class="actions"><button class="detailBtn">もっと知る</button><button class="quizBtn">クイズ</button><button class="saveBtn">${saved.includes(a.title)?"★ 保存済み":"☆ 保存"}</button></div><div class="extra quiz hidden"><b>理解度チェック</b><p>${a.quiz}</p><button class="answerBtn">答えを見る</button><p class="answer hidden">${a.answer}</p></div>`;
 let detail=el.querySelector(".detailBtn");detail.onclick=()=>{markRead(a.title);let x=el.querySelector(".extra:not(.quiz)");x.classList.toggle("hidden");detail.textContent=x.classList.contains("hidden")?"もっと知る":"閉じる"};
 el.querySelector(".quizBtn").onclick=()=>{markRead(a.title);el.querySelector(".quiz").classList.toggle("hidden")};
 el.querySelector(".answerBtn").onclick=e=>{el.querySelector(".answer").classList.toggle("hidden");e.target.textContent=el.querySelector(".answer").classList.contains("hidden")?"答えを見る":"答えを隠す"};
 el.querySelector(".saveBtn").onclick=e=>{if(saved.includes(a.title))saved=saved.filter(x=>x!==a.title);else saved.push(a.title);e.target.textContent=saved.includes(a.title)?"★ 保存済み":"☆ 保存";persist()};
 return el}
-function loadBatch(){if(!queue.length&&shown===0)resetQueue();if(!queue.length){document.querySelector("#feedEnd").textContent="ここまで読了！別のジャンルも覗いてみてね。";return}let batch=queue.splice(0,5);batch.forEach(a=>feed.append(card(a)));shown+=batch.length;document.querySelector("#feedEnd").textContent=queue.length?"さらにスクロールすると、次のカードが表示されます。":"このジャンルの記事はここまで！"}
-document.querySelector("#savedToggle").onclick=()=>{filter="すべて";savedMode=true;shown=0;queue=[];makeFilters();feed.innerHTML="";resetQueue();if(!queue.length){feed.innerHTML="<article class='card'>保存した知識はまだありません。気になったカードの「保存」を押してね。</article>";document.querySelector("#feedEnd").textContent="保存した知識"}else loadBatch()};
-document.querySelector("#allBtn").onclick=()=>{filter="すべて";savedMode=false;shown=0;queue=[];feed.innerHTML="";makeFilters();loadBatch();window.scrollTo({top:0,behavior:"smooth"})};
+function loadBatch(){if(!queue.length&&shown===0)resetQueue();if(!queue.length){document.querySelector("#feedEnd").textContent=shown===0?"該当する記事がありません。検索語や絞り込みを変えてみてね。":"ここまで読了！別のジャンルも覗いてみてね。";return}let batch=queue.splice(0,5);batch.forEach(a=>feed.append(card(a)));shown+=batch.length;document.querySelector("#feedEnd").textContent=queue.length?"さらにスクロールすると、次のカードが表示されます。":"このジャンルの記事はここまで！"}
+document.querySelector("#savedToggle").onclick=()=>{filter="すべて";levelFilter="すべて";query="";document.querySelector("#searchInput").value="";savedMode=true;rebuild();document.querySelector("#feedLabel").textContent="保存した知識";if(!queue.length){feed.innerHTML="<article class='card'>保存した知識はまだありません。気になったカードの「保存」を押してね。</article>";document.querySelector("#feedEnd").textContent="保存した知識"}};
+document.querySelector("#searchInput").addEventListener("input",e=>{query=e.target.value;savedMode=false;document.querySelector("#feedLabel").textContent="検索・絞り込み結果";rebuild()});
+document.querySelector("#allBtn").onclick=()=>{filter="すべて";levelFilter="すべて";query="";document.querySelector("#searchInput").value="";savedMode=false;document.querySelector("#feedLabel").textContent="ジャンル・難易度で絞り込み";rebuild();window.scrollTo({top:0,behavior:"smooth"})};
 document.querySelector("#darkBtn").onclick=()=>{document.body.classList.toggle("light");let light=document.body.classList.contains("light");document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.style.setProperty("--bg",light?"#f3f5f7":"#10151d");document.documentElement.style.setProperty("--panel",light?"#fff":"#1a2330");document.documentElement.style.setProperty("--panel2",light?"#e9eef2":"#222e3d");document.documentElement.style.setProperty("--text",light?"#18212b":"#edf2f7");document.documentElement.style.setProperty("--muted",light?"#586777":"#aab7c6");document.documentElement.style.setProperty("--line",light?"#d5dde5":"#344255");document.querySelector("#darkBtn").textContent=light?"明るい表示 ○":"夜間表示 ●"};
 let busy=false;window.addEventListener("scroll",()=>{if(busy)return;if(window.innerHeight+window.scrollY>document.body.offsetHeight-500){busy=true;setTimeout(()=>{loadBatch();busy=false},250)}});
 makeFilters();resetQueue();loadBatch();persist();
