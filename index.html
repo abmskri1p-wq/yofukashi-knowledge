@@ -33,13 +33,14 @@ footer button{max-width:220px;flex:1}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:520px;width:calc(100% - 32px);padding:20px}
 dialog::backdrop{background:#0009}.source{font-size:12px;color:var(--muted);margin-top:12px}
 a{color:var(--accent)}
+.feature{display:block;text-decoration:none;color:var(--text);background:linear-gradient(135deg,#1b2934,#1b302f);border:1px solid #3b5a59;border-radius:18px;padding:17px 18px;margin:8px 0 17px;box-shadow:0 8px 28px #0002}.feature-kicker,.feature-desc,.feature-link{display:block}.feature-kicker{font-size:11px;letter-spacing:.08em;color:#a8d8c8;font-weight:700;margin-bottom:7px}.feature strong{display:block;font-size:18px;line-height:1.5}.feature-desc{font-size:13px;color:#bdc9ce;margin-top:6px;line-height:1.6}.feature-link{font-size:12px;color:#a8d8c8;margin-top:12px;font-weight:700}body.light .feature{background:linear-gradient(135deg,#edf4f2,#e6efeb);border-color:#c5d8d0;color:#18212b;box-shadow:0 5px 20px #24352b12}body.light .feature-desc{color:#586777}
 </style>
 </head>
 <body>
-<header><div class="head"><div><h1>夜ふかし知識図鑑</h1><div class="sub">知らなかった、に出会うフィード</div></div><div class="sub" id="count">0件読了</div></div></header>
+<header><div class="head"><div><h1>夜ふかし知識図鑑</h1><div class="sub">数分で面白い。読み進めるほど深い。</div></div><div class="sub" id="count">0件読了</div></div></header>
 <main>
   <div class="toolbar"><span class="muted" id="feedLabel">ジャンル・難易度で絞り込み</span><button id="savedToggle">★ 保存した知識</button></div>
-  <p style="margin:0 2px 14px;font-size:13px"><a href="./article-sample.html" style="color:var(--accent)">記事ページの試作：赤ちゃんはなぜ夜中に目を覚ますのか？ →</a></p>
+  <a class="feature" href="./article-sample.html"><span class="feature-kicker">今夜の読みもの　／　育児・発達心理</span><strong>赤ちゃんはなぜ夜中に目を覚ますのか？</strong><span class="feature-desc">まず知るところから、睡眠の仕組みや研究まで。自分のペースで深掘り。</span><span class="feature-link">記事を読む →</span></a>
   <div class="searchbar"><input id="searchInput" type="search" placeholder="記事を検索（例：睡眠、水素結合）" aria-label="記事を検索"></div>
   <div class="filterLabel">ジャンル</div><nav class="filters" id="filters"></nav>
   <div class="filterLabel">難易度</div><nav class="filters" id="levels"></nav>
@@ -101,7 +102,9 @@ function loadBatch(){if(!queue.length&&shown===0)resetQueue();if(!queue.length){
 document.querySelector("#savedToggle").onclick=()=>{filter="すべて";levelFilter="すべて";query="";document.querySelector("#searchInput").value="";savedMode=true;rebuild();document.querySelector("#feedLabel").textContent="保存した知識";if(!queue.length){feed.innerHTML="<article class='card'>保存した知識はまだありません。気になったカードの「保存」を押してね。</article>";document.querySelector("#feedEnd").textContent="保存した知識"}};
 document.querySelector("#searchInput").addEventListener("input",e=>{query=e.target.value;savedMode=false;document.querySelector("#feedLabel").textContent="検索・絞り込み結果";rebuild()});
 document.querySelector("#allBtn").onclick=()=>{filter="すべて";levelFilter="すべて";query="";document.querySelector("#searchInput").value="";savedMode=false;document.querySelector("#feedLabel").textContent="ジャンル・難易度で絞り込み";rebuild();window.scrollTo({top:0,behavior:"smooth"})};
-document.querySelector("#darkBtn").onclick=()=>{document.body.classList.toggle("light");let light=document.body.classList.contains("light");document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.style.setProperty("--bg",light?"#f3f5f7":"#10151d");document.documentElement.style.setProperty("--panel",light?"#fff":"#1a2330");document.documentElement.style.setProperty("--panel2",light?"#e9eef2":"#222e3d");document.documentElement.style.setProperty("--text",light?"#18212b":"#edf2f7");document.documentElement.style.setProperty("--muted",light?"#586777":"#aab7c6");document.documentElement.style.setProperty("--line",light?"#d5dde5":"#344255");document.querySelector("#darkBtn").textContent=light?"明るい表示 ○":"夜間表示 ●"};
+function applyTheme(light){document.body.classList.toggle("light",light);document.documentElement.style.colorScheme=light?"light":"dark";document.documentElement.style.setProperty("--bg",light?"#f3f5f7":"#10151d");document.documentElement.style.setProperty("--panel",light?"#fff":"#1a2330");document.documentElement.style.setProperty("--panel2",light?"#e9eef2":"#222e3d");document.documentElement.style.setProperty("--text",light?"#18212b":"#edf2f7");document.documentElement.style.setProperty("--muted",light?"#586777":"#aab7c6");document.documentElement.style.setProperty("--line",light?"#d5dde5":"#344255");document.querySelector("#darkBtn").textContent=light?"明るい表示 ○":"夜間表示 ●";try{localStorage.setItem("yofukashi-theme",light?"light":"dark")}catch(e){}}
+try{applyTheme(localStorage.getItem("yofukashi-theme")==="light")}catch(e){applyTheme(false)}
+document.querySelector("#darkBtn").onclick=()=>applyTheme(!document.body.classList.contains("light"));
 let busy=false;window.addEventListener("scroll",()=>{if(busy)return;if(window.innerHeight+window.scrollY>document.body.offsetHeight-500){busy=true;setTimeout(()=>{loadBatch();busy=false},250)}});
 makeFilters();resetQueue();loadBatch();persist();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
